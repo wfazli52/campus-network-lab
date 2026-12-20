@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+# Packet Tracer saves (commit them on purpose with `git add -f` if you want them in the repo)
+*.pkt.bak
+.DS_Store
+Thumbs.db
