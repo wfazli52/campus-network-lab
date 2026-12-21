@@ -318,13 +318,18 @@ Standard IP access list SSH-MGMT
 Extended IP access list GUEST-A-IN
     10 permit udp host 0.0.0.0 eq bootpc host 255.255.255.255 eq bootps (4 match(es))
     20 permit udp 10.10.30.0 0.0.0.127 eq bootpc host 10.10.254.1 eq bootps
-    30 permit udp 10.10.30.0 0.0.0.127 host 10.10.50.10 eq domain (2 match(es))
-    40 deny ip any 10.0.0.0 0.255.255.255 (8 match(es))
-    50 deny ip any 172.16.0.0 0.15.255.255
-    60 deny ip any 192.168.0.0 0.0.255.255
-    70 permit ip 10.10.30.0 0.0.0.127 any (8 match(es))
-    80 deny ip any any log
+    30 permit udp host 10.10.254.1 eq bootps 10.10.30.0 0.0.0.3 eq bootps
+    40 permit udp 10.10.30.0 0.0.0.127 host 10.10.50.10 eq domain (2 match(es))
+    50 deny ip any 10.0.0.0 0.255.255.255 (8 match(es))
+    60 deny ip any 172.16.0.0 0.15.255.255
+    70 deny ip any 192.168.0.0 0.0.255.255
+    80 permit ip 10.10.30.0 0.0.0.127 any (8 match(es))
+    90 deny ip any any log
 ```
+
+Entry 30 is for DHCP replies to the relay address of the other distribution
+switch. The core can send that reply through either switch, so it may cross
+VLAN 30 and arrive on this interface. Without the entry, the ACL drops it.
 
 DIST-A2 is the HSRP active gateway for VLAN 30, so guest traffic is routed (and
 counted) there. DIST-A1 has the same ACL with near-zero counters.
