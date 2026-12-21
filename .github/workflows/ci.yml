@@ -19,3 +19,16 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Lint device configs
         run: python tools/ios_lint.py configs/
+
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Config bundle matches configs/
+        run: python3 game/build_configs.py --check
+      - name: Simulator and mission tests
+        working-directory: game
+        run: node --test

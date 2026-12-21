@@ -14,12 +14,23 @@ linter that checks the configs for common security mistakes.
 > standard Cisco IOS syntax and are meant to be rebuilt in Cisco Packet Tracer
 > (see [the build guide](docs/build-guide.md)).
 
+## Play it: First Shift
+
+[`game/`](game/) is a browser game built on this lab. You start as a trainee
+fixing a house network and work up through a coffee shop, an office and this
+campus to cloud, automation and design jobs. It loads the real files in
+`configs/` into a small network simulator, so you fix them with IOS commands.
+Open `game/index.html` in a browser. Nothing to install. See
+[game/README.md](game/README.md).
+
 ## Project status
 
 - [x] Design, addressing plan and VLAN plan
 - [x] Full configuration for all 12 network devices, passing the included linter
 - [x] Build guide, verification runbook and five troubleshooting scenarios
 - [x] Python config linter with 36 unit tests
+- [x] Full design runs in the included simulator (`game/sim.js`), including every
+      single core switch, distribution switch and backbone cable failure
 - [ ] Built and tested end to end in Packet Tracer, with sample output in
       `docs/verification.md` replaced by real captures and screenshots
 
@@ -138,6 +149,7 @@ campus-network-lab/
 │   └── topology.drawio        editable diagram
 ├── tools/
 │   └── ios_lint.py            config linter (Python standard library only)
+├── game/                      First Shift: training game and network simulator (JavaScript, no dependencies)
 ├── tests/
 │   ├── test_ios_lint.py       unit tests
 │   └── fixtures/insecure-switch.cfg   a deliberately bad config

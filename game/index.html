@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Shift: a network engineer's game</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Work your way up from a house to a campus and the cloud by fixing, building and securing simulated networks.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f3d42'/%3E%3Cpath d='M8 21V11h16v10zM12 15h2m4 0h2' stroke='%23ffd9a0' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#">First Shift</a>
+  <nav aria-label="Main"><a href="#">Career</a><a href="#oncall">On call</a><a href="#lab">Open lab</a><a href="#design">Auto designer</a><a href="#results">Results</a></nav>
+  <span class="rank" id="rank"></span>
+  <button id="sound" class="ghost" aria-pressed="true">Sound on</button>
+</header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<div id="live" class="sr" aria-live="polite"></div>
+<script src="configs.js"></script>
+<script src="sim.js"></script>
+<script src="cli.js"></script>
+<script src="campus.js"></script>
+<script src="designer.js"></script>
+<script src="missions.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
