@@ -342,7 +342,7 @@ function exec(net, ses, raw) {
     if (/^ex(it?)?$/i.test(line)) { ses.mode = mode === 'conf' ? 'exec' : 'conf'; return { out: '', cost: 0 }; }
     if (/^do\s/i.test(line)) { line = line.slice(3).trim(); mode = 'exec'; }
     else { const before = JSON.stringify(d.cfg), m0 = JSON.stringify(d.rt.err) + JSON.stringify(d.rt.mac); ses.note = ''; const out = conf(net, d, ses, line, false);
-      const changed = JSON.stringify(d.cfg) !== before || JSON.stringify(d.rt.err) + JSON.stringify(d.rt.mac) !== m0; if (changed) { d.dirty = true; S.solve(net); } return { out: [ses.note, out].filter(Boolean).join('\n'), cost: changed ? 1 : 0, changed, bad: /^%|\n%/.test(out) }; }
+      const changed = JSON.stringify(d.cfg) !== before || JSON.stringify(d.rt.err) + JSON.stringify(d.rt.mac) !== m0; if (changed) { d.dirty = true; if (!net.batch) S.solve(net); } return { out: [ses.note, out].filter(Boolean).join('\n'), cost: changed ? 1 : 0, changed, bad: /^%|\n%/.test(out) }; }
   }
   const toks = tokenize(line), m = match('exec', toks);
   if (m.err) return { out: m.err === 'incomplete' ? '% Incomplete command.' : m.err === 'ambiguous' ? `% Ambiguous command:  "${line}"` : match('conf', toks).err ? (match('if', toks).err ? caret(line, toks, m.pos, ses) : "% That command belongs in interface mode: 'configure terminal', then 'interface ...'") : "% That command belongs in configuration mode: type 'configure terminal' first", cost: 0, bad: true };

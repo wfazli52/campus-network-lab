@@ -9,11 +9,11 @@ const { site, settle, design, designChecks, render } = node ? require('./designe
 const { campus, campusChecks } = node ? require('./campus.js') : root.Campus;
 
 const LEVELS = [
-  { n: 1, rank: 'Trainee', place: 'A house', about: 'Cables, ports and the front door of a home network.' },
-  { n: 2, rank: 'Installer', place: 'A coffee shop', about: 'Cable up a shop and keep guests away from the till.' },
-  { n: 3, rank: 'Support technician', place: 'An office', about: 'VLANs, trunks and locking down switch ports.' },
-  { n: 4, rank: 'Network engineer', place: 'A two-building campus', about: 'Routing, DHCP relay, NAT and redundancy.' },
-  { n: 5, rank: 'Senior engineer', place: 'The campus on a bad day', about: 'Intermittent faults, security findings and double failures.' },
+  { n: 1, rank: 'Trainee', place: 'Homes', about: 'From a one-room flat to a house full of smart gadgets.' },
+  { n: 2, rank: 'Installer', place: 'Shops', about: 'Keep the till running and the guests away from it.' },
+  { n: 3, rank: 'Support technician', place: 'Offices', about: 'VLANs, trunks and locking down switch ports.' },
+  { n: 4, rank: 'Network engineer', place: 'Large sites', about: 'Routing, DHCP relay, NAT and redundancy.' },
+  { n: 5, rank: 'Senior engineer', place: 'Critical sites', about: 'Faults that hide, security findings and several failures at once.' },
   { n: 6, rank: 'Architect', place: 'Design, automation and cloud', about: 'Design from a brief, configure many sites at once, secure a cloud network.' },
 ];
 const typ = (net, n) => Sim.typed(net.devs[n]);
@@ -37,10 +37,7 @@ access-class MGMT in
 transport input ssh
 exit
 `;
-const HOUSE = () => site({ site: 'house', wy: 60,
-  devs: [['HOME-RTR', 'router', 600, 210], ['HOME-SW', 'l2', 600, 350], ['LAPTOP', 'pc', 400, 520, { who: 'Sam, working from home' }], ['TV', 'pc', 600, 520, { who: 'Living room TV' }], ['TABLET', 'pc', 800, 520, { who: "Sam's tablet dock" }]],
-  links: ['INTERNET g0/0/0 HOME-RTR g0/0/0', 'HOME-RTR g0/0/1 HOME-SW g0/1', 'HOME-SW f0/1 LAPTOP eth0', 'HOME-SW f0/2 TV eth0', 'HOME-SW f0/3 TABLET eth0'],
-  cfg: { 'HOME-RTR': wan + `interface g0/0/1
+const homeRtr = wan + `interface g0/0/1
 description HOME NETWORK
 ip address 192.168.1.1 255.255.255.0
 ip nat inside
@@ -55,7 +52,11 @@ network 192.168.1.0 255.255.255.0
 default-router 192.168.1.1
 dns-server 192.0.2.10
 exit
-` + lockVty('192.168.1.0') } });
+` + lockVty('192.168.1.0');
+const HOUSE = () => site({ site: 'house', wy: 60,
+  devs: [['HOME-RTR', 'router', 600, 210], ['HOME-SW', 'l2', 600, 350], ['LAPTOP', 'pc', 400, 520, { who: 'Sam, working from home' }], ['TV', 'pc', 600, 520, { who: 'Living room TV' }], ['TABLET', 'pc', 800, 520, { who: "Sam's tablet dock" }]],
+  links: ['INTERNET g0/0/0 HOME-RTR g0/0/0', 'HOME-RTR g0/0/1 HOME-SW g0/1', 'HOME-SW f0/1 LAPTOP eth0', 'HOME-SW f0/2 TV eth0', 'HOME-SW f0/3 TABLET eth0'],
+  cfg: { 'HOME-RTR': homeRtr } });
 const online = (...n) => n.map(x => ({ t: 'web', from: x, to: 'internet.example', label: `${x} opens a website` }));
 const houseChecks = () => [...online('LAPTOP', 'TV', 'TABLET'), { t: 'nossh', from: 'STRANGER', to: '203.0.113.2', label: 'Strangers cannot log in to the router' }];
 
@@ -450,8 +451,9 @@ const FAULTS = [
   { skill: 'Security', sec: true, cause: 'Remote logins were opened to everybody', f: (n, k) => Cli.script(n, 'DIST-A1', 'line vty 0 15\nno access-class SSH-MGMT in\ntransport input all'), say: () => 'Audit: an office PC could open a login prompt on a distribution switch in Building A.', learn: 'Every device needs the same protection on its remote-login lines. One forgotten box is enough.' },
 ];
 function shift(code, count = 5) { const r = rng(code), left = FAULTS.slice(), out = []; for (let i = 0; i < count; i++) { const F = left.splice(Math.floor(r() * left.length), 1)[0], k = DESK[Math.floor(r() * DESK.length)]; const others = FAULTS.map(x => x.cause).filter(c => c !== F.cause); const wrong = []; while (wrong.length < 3) wrong.push(others.splice(Math.floor(r() * others.length), 1)[0]);
-  out.push({ id: `shift-${code}-${i + 1}`, title: `Call ${i + 1} of ${count}`, skill: F.skill, sec: F.sec, budget: 35, from: 'On-call phone', text: F.say(k), make: camp(n => { F.f(n, k); }), checks: campusChecks, hints: [`Start from ${k[0]}: does it have a link, an address, a gateway? Work outward from there.`, `This one is about: ${F.skill.toLowerCase()}.`, F.cause + '.'], cause: ['What was the root cause?', [F.cause, ...wrong], 0], learn: F.learn }); } return out; }
+  out.push({ id: `shift-${code}-${i + 1}`, title: `Call ${i + 1} of ${count}`, skill: F.skill, sec: F.sec, budget: 35, from: 'On-call phone', text: F.say(k), breakIt: n => F.f(n, k), make: camp(n => { F.f(n, k); }), checks: campusChecks, hints: [`Start from ${k[0]}: does it have a link, an address, a gateway? Work outward from there.`, `This one is about: ${F.skill.toLowerCase()}.`, F.cause + '.'], cause: ['What was the root cause?', [F.cause, ...wrong], 0], learn: F.learn }); } return out; }
 
-const api = { LEVELS, MISSIONS: M, FAULTS, DESK, camp, CLOUD, cloudFlow, templateTest, shift, HOUSE, SHOP, OFFICE, rng };
+const api = { LEVELS, MISSIONS: M, FAULTS, DESK, camp, CLOUD, cloudFlow, templateTest, shift, HOUSE, SHOP, OFFICE, rng,
+  kit: { typ, sh, both, brk, cutLink, wan, lockVty, homeRtr, shopRtr, shopSw, online, briefChecks } };
 if (node) module.exports = api; root.Missions = api;
 })(typeof window !== 'undefined' ? window : globalThis);

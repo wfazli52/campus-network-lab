@@ -32,9 +32,9 @@ function site(spec) {
   const net = Sim.newNet(); net.site = spec.site; world(net, spec.wx, spec.wy);
   for (const [n, k, x, y, e] of spec.devs) net.devs[n] = Sim.newDevice(n, k, Object.assign({ x, y }, e));
   for (const l of spec.links || []) { const [a, ap, b, bp] = l.split(' '); Sim.addLink(net, [a, Sim.parseIf(ap) || ap], [b, Sim.parseIf(bp) || bp]); }
-  Sim.solve(net);
+  Sim.solve(net); net.batch = true; // recalculate once at the end, not after every line
   for (const n in spec.cfg || {}) { const e = Cli.script(net, n, spec.cfg[n]); if (e.length) throw new Error(e.join('\n')); net.devs[n].startup = JSON.stringify(net.devs[n].cfg); net.devs[n].dirty = false; }
-  settle(net); return net;
+  delete net.batch; settle(net); for (const n in spec.cfg || {}) net.devs[n].startup = JSON.stringify(net.devs[n].cfg); return net;
 }
 function settle(net) { for (const d of Object.values(net.devs)) { d.rt.log = []; d.rt.nat = []; if (!Sim.isHost(d)) d.dirty = false; } Sim.solve(net); }
 
@@ -83,7 +83,7 @@ function design(b) {
   }
   cfg.EDGE = e + mgmt;
   // spread the people over the access switches, one stand-in computer per VLAN and switch
-  const pool = []; for (const x of v) for (let i = 0; i < (x.id === 99 ? 1 : x.hosts); i++) pool.push(x);
+  const pool = []; for (const x of [M, ...v.filter(x => x !== M)]) for (let i = 0; i < (x.id === 99 ? 1 : x.hosts); i++) pool.push(x);
   const per = A.map(() => []); pool.forEach((x, i) => per[x.id === 99 ? 0 : i % A.length].push(x));
   const total = per.reduce((a, p) => a + new Set(p).size, 0); let k = 0, srvNo = 0;
   A.forEach((a, i) => {
