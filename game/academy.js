@@ -1,7 +1,6 @@
 /* The lesson video player: draws the scenes from lessons.js and reads the narration
-   aloud. Lessons with voice: true play recorded clips from voice/. The others, or a clip that
-   will not play, use a voice installed on the computer, so no text is sent to an online speech
-   service. Captions are always shown. */
+   aloud with the recorded clips in voice/. If a clip is missing or will not play, a voice
+   installed on the computer reads it, so no text is sent to an online speech service. Captions are always shown. */
 (function (root) {
 'use strict';
 const { esc, C } = root.Art, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,10 +35,10 @@ function player(el, lesson, done, snd) { // snd: the game's one sound setting
     const next = () => { if (over || my !== run) return; over = true; if (i < V.length - 1) { i++; show(); } else { playing = false; run++; ui(); segs.forEach(b => { b.firstChild.style.width = '100%'; }); if (!seen) { seen = true; ui(); done(); } } };
     let spoken = true;
     const speak = () => { const v = voice(); if (!v) { spoken = true; return; } spoken = false; const u = new SpeechSynthesisUtterance(s.s); u.voice = v; u.lang = v.lang; u.rate = .95; u.onend = u.onerror = () => { spoken = true; }; SP.speak(u); };
-    if (snd.on() && lesson.voice) {
+    if (snd.on()) {
       spoken = false; const a = clip = new Audio(`voice/${lesson.id}-${i + 1}.mp3`); let failed = false; const fail = () => { if (!failed && my === run) { failed = true; speak(); } };
       a.onloadedmetadata = () => { if (isFinite(a.duration)) len = a.duration + .7; }; a.onended = () => { spoken = true; }; a.onerror = fail; a.play().catch(fail);
-    } else if (snd.on()) speak();
+    }
     const tick = () => { if (my !== run) return; if (!el.isConnected) { stop(); return; } const t = (performance.now() - from) / 1000; bar.style.width = Math.min(spoken ? 100 : 97, t / len * 100) + '%'; if ((t >= len && spoken) || t > len * 2.2 + 4) return next(); setTimeout(tick, 120); }; tick(); }
   function stop() { playing = false; run++; hush(); }
   q('#vplay').onclick = () => { if (playing) { stop(); ui(); return; } if (i === V.length - 1 && seen) { i = 0; segs.forEach(b => { b.firstChild.style.width = 0; }); } playing = true; show(); };

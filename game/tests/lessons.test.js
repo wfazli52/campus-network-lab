@@ -24,9 +24,11 @@ for (const L of LESSONS) test(`lesson ${L.id}: video, reading, example and quiz 
   if (L.ex.make && L.ex.check) { assert.ok(!runCheck(L.ex.make(), L.ex.check).ok, 'starts broken'); assert.ok(runCheck(r.net, L.ex.check).ok, 'ends fixed'); }
 });
 
-test('every lesson with a recorded voice has one clip per scene', () => {
+test('every lesson has one recorded clip per scene, and no clip is left over', () => {
   const fs = require('node:fs'), path = require('node:path');
-  for (const l of LESSONS.filter(x => x.voice)) l.video.forEach((s, i) => {
+  const dir = path.join(__dirname, '..', 'voice'), want = LESSONS.flatMap(l => l.video.map((s, i) => `${l.id}-${i + 1}.mp3`));
+  assert.deepEqual(fs.readdirSync(dir).sort(), want.sort());
+  for (const l of LESSONS) l.video.forEach((s, i) => {
     const f = path.join(__dirname, '..', 'voice', `${l.id}-${i + 1}.mp3`);
     assert.ok(fs.existsSync(f) && fs.statSync(f).size > 5000, `${path.basename(f)} is missing or empty`);
   });

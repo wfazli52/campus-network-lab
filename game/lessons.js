@@ -13,7 +13,7 @@ const HOME = 'pc:pc:130:220:Laptop:ok|sw:l2:320:220:Switch|r:router:510:220:Rout
 const two = (a, b) => `a:pc:140:130:${a}:ok|b:pc:140:320:${b}:ok|sw:l2:380:225:Switch|r:router:620:225:Router`;
 
 const LESSONS = [
-  { id: 'start', voice: true, skill: 'First steps', lvl: 1, title: 'How to solve any network problem', goal: 'Learn the one method that works on every ticket.',
+  { id: 'start', skill: 'First steps', lvl: 1, title: 'How to solve any network problem', goal: 'Learn the one method that works on every ticket.',
     video: [
       { t: 'Your first ticket', s: 'Welcome to your first shift. Somebody calls and says: the Internet is broken. Where do you start?', n: HOME.replace('Laptop:ok', 'Laptop:bad'), l: HL },
       { t: 'Every packet takes a path', s: 'Every message is cut into packets. A packet travels from the computer to the switch, to the router, and out to the Internet. Then the answer comes all the way back.', n: HOME, l: HL, p: 'pc-sw-r-net-r-sw-pc' },
