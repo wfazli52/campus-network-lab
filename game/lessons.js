@@ -13,7 +13,7 @@ const HOME = 'pc:pc:130:220:Laptop:ok|sw:l2:320:220:Switch|r:router:510:220:Rout
 const two = (a, b) => `a:pc:140:130:${a}:ok|b:pc:140:320:${b}:ok|sw:l2:380:225:Switch|r:router:620:225:Router`;
 
 const LESSONS = [
-  { id: 'start', skill: 'First steps', lvl: 1, title: 'How to solve any network problem', goal: 'Learn the one method that works on every ticket.',
+  { id: 'start', voice: true, skill: 'First steps', lvl: 1, title: 'How to solve any network problem', goal: 'Learn the one method that works on every ticket.',
     video: [
       { t: 'Your first ticket', s: 'Welcome to your first shift. Somebody calls and says: the Internet is broken. Where do you start?', n: HOME.replace('Laptop:ok', 'Laptop:bad'), l: HL },
       { t: 'Every packet takes a path', s: 'Every message is cut into packets. A packet travels from the computer to the switch, to the router, and out to the Internet. Then the answer comes all the way back.', n: HOME, l: HL, p: 'pc-sw-r-net-r-sw-pc' },
@@ -108,7 +108,7 @@ const LESSONS = [
   { id: 'vlans', skill: 'VLANs', lvl: 2, title: 'Many networks on one switch', goal: 'Put every device in the right network.',
     video: [
       { t: 'One switch, one big room', s: 'On a simple switch, everybody can talk to everybody. The guest sits in the same room as the till.', n: two('Guest', 'Till'), l: 'a-sw|b-sw|sw-r', p: 'a-sw-b' },
-      { t: 'Build a wall', s: 'A VLAN is a wall inside the switch. Here the guest is in VLAN twenty, and the till is in VLAN ten. They share the switch, but not the network.', z: '50:55:240:150:VLAN 20 guests:#b87410|50:245:240:150:VLAN 10 shop:#1b6394', x: 'a-sw' },
+      { t: 'Build a wall', s: 'A VLAN is a wall inside the switch. Here the guest is in VLAN twenty, and the till is in VLAN ten. They share the switch, but not the network.', z: '50:55:240:150:VLAN 20 guests:var(--zwarn)|50:245:240:150:VLAN 10 shop:var(--sig)', x: 'a-sw' },
       { t: 'The port decides', s: 'The VLAN belongs to the port, not to the computer. Plug the same laptop into another port, and it lands in another network.', c: ['interface fa0/5', ' switchport mode access', ' switchport access vlan 20'] },
       { t: 'The address tells you', s: 'Each VLAN has its own addresses. So the address shows you where a device really is. If a guest has a shop address, the port is wrong.', c: ['GUEST-1   192.168.20.21   guest network', 'GUEST-2   192.168.10.24   shop network!'] },
       { t: 'And the way between', s: 'To go from one VLAN to another, traffic must pass a router. That is where you put your rules.', z: '', p: 'a-sw-r-sw-b' },
@@ -237,7 +237,7 @@ const LESSONS = [
 
   { id: 'cloud', skill: 'Cloud', lvl: 6, title: 'Networks you cannot touch', goal: 'Use routes and rules to open exactly what is needed.',
     video: [
-      { t: 'Same ideas, new names', s: 'In the cloud there are no cables to plug in. But there are still subnets, routes and rules. You know all of this already.', z: '180:60:560:330:Cloud network:#1b6394', n: 'net:cloud:90:225:Internet|w:server:360:225:Web server|d:db:620:225:Database', l: 'net-w|w-d' },
+      { t: 'Same ideas, new names', s: 'In the cloud there are no cables to plug in. But there are still subnets, routes and rules. You know all of this already.', z: '180:60:560:330:Cloud network:var(--sig)', n: 'net:cloud:90:225:Internet|w:server:360:225:Web server|d:db:620:225:Database', l: 'net-w|w-d' },
       { t: 'Two things for every path', s: 'Traffic needs a route, and a rule. The route says which way. The rule in the firewall group says who is allowed. If one is missing, nothing arrives.', p: 'net-w', c: ['Route  public subnet -> Internet gateway', 'Rule   allow HTTPS from anyone'] },
       { t: 'Private means private', s: 'The database belongs in a private subnet, without a way in from the Internet. For updates it uses a NAT gateway. That works only from the inside out.', p: 'w-d', x: 'net-w', c: ['Route  private subnet -> NAT gateway', 'Rule   allow database from web servers'] },
       { t: 'The expensive mistake', s: 'A database that is open to anyone is found within hours. Scanners search the whole Internet, all day long. Many large data leaks started exactly like this.', n: 'net:cloud:90:225:Internet:bad|w:server:360:225:Web server|d:db:620:225:Database:bad', l: 'net-w|w-d|net-d', p: 'net-d' },

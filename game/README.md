@@ -29,8 +29,12 @@ stays in your browser.
 Security runs through all of it. Every job is checked for what must work and for
 what must stay blocked, so "permit everything" never closes a ticket.
 
-The narration uses the voices installed on your computer. Online voices are never
-used, so no text leaves the computer. Without a voice, read the captions.
+The first lesson has a recorded AI voice (`voice/`). The others use a voice installed
+on your computer. Online voices are never used while you play, so no text leaves the
+computer. Without a voice, read the captions.
+
+Two buttons at the top right switch the theme (light or dark) and all sound, including the
+lesson voice. The game remembers both choices.
 
 ## Scoring
 
@@ -71,6 +75,7 @@ practice.
 | `lessons.js`, `academy.js` | Lesson content and the video player |
 | `interview.js` | Interview questions, hands-on tests, resume lines |
 | `ui.js`, `pages.js`, `art.js`, `style.css` | Screens and network maps |
+| `voice/` | Recorded narration, AI-generated: one clip per scene for each lesson with `voice: true` |
 | `img/` | Pictures of the places and devices. AI-generated for this game; they show no real place or product |
 | `tests/` | Run with `node --test` in this folder |
 

@@ -23,3 +23,11 @@ for (const L of LESSONS) test(`lesson ${L.id}: video, reading, example and quiz 
   for (const s of r.steps) { assert.ok(!s.bad, s.text); assert.ok(!s.empty, `${s.dev}: the filter hides everything`); assert.ok(s.note); }
   if (L.ex.make && L.ex.check) { assert.ok(!runCheck(L.ex.make(), L.ex.check).ok, 'starts broken'); assert.ok(runCheck(r.net, L.ex.check).ok, 'ends fixed'); }
 });
+
+test('every lesson with a recorded voice has one clip per scene', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  for (const l of LESSONS.filter(x => x.voice)) l.video.forEach((s, i) => {
+    const f = path.join(__dirname, '..', 'voice', `${l.id}-${i + 1}.mp3`);
+    assert.ok(fs.existsSync(f) && fs.statSync(f).size > 5000, `${path.basename(f)} is missing or empty`);
+  });
+});
