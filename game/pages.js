@@ -7,9 +7,11 @@ const studied = L => !!save.lessons[L.id];
 async function copy(btn, el) { try { await navigator.clipboard.writeText(el.value || el.textContent); btn.textContent = 'Copied'; } catch (e) { if (el.select) el.select(); else getSelection().selectAllChildren(el); btn.textContent = 'Selected, press Ctrl+C'; } }
 
 // ---------- academy ----------
+// lessons borrow the photos of the places in their level
+const photoFor = L => { const ps = Places.PLACES.filter(p => p.lvl === L.lvl); return ps[LESSONS.filter(x => x.lvl === L.lvl).indexOf(L) % ps.length].id; };
 function academy() {
   const n = LESSONS.filter(studied).length;
-  app.innerHTML = `<div class="page"><div class="lead"><h1>Academy</h1><p>One short lesson for each skill: watch, read, follow a worked example, then answer a few questions. The jobs need exactly these skills.</p><p class="dim">${n} of ${LESSONS.length} lessons finished</p></div>${LEVELS.map((l, i) => { const ls = LESSONS.filter(x => x.lvl === i + 1); return ls.length ? `<h2 class="sec">${esc(l.place)}</h2><div class="lessons">${ls.map(L => `<a class="lesson ${studied(L) ? 'done' : ''}" href="#learn/${L.id}"><span class="thumb">${Academy.stage(L.video, 0).svg.replace('0 0 800 470', '50 50 700 330')}</span><strong>${esc(L.title)}</strong><span>${esc(L.goal)}</span><small>${studied(L) ? 'Finished' : `${esc(L.skill)}, about ${L.minutes} minutes`}</small></a>`).join('')}</div>` : ''; }).join('')}</div>`;
+  app.innerHTML = `<div class="page"><div class="lead"><h1>Academy</h1><p>One short lesson for each skill: watch, read, follow a worked example, then answer a few questions. The jobs need exactly these skills.</p><p class="dim">${n} of ${LESSONS.length} lessons finished</p></div>${LEVELS.map((l, i) => { const ls = LESSONS.filter(x => x.lvl === i + 1); return ls.length ? `<h2 class="sec">${esc(l.place)}</h2><div class="lessons">${ls.map(L => `<a class="lesson ${studied(L) ? 'done' : ''}" href="#learn/${L.id}"><span class="thumb" style="background:${Art.back(photoFor(L), 'a6')}">${Academy.stage(L.video, 0).svg.replace('0 0 800 470', '50 50 700 330')}</span><strong>${esc(L.title)}</strong><span>${esc(L.goal)}</span><small>${studied(L) ? 'Finished' : `${esc(L.skill)}, about ${L.minutes} minutes`}</small></a>`).join('')}</div>` : ''; }).join('')}</div>`;
   $$('.thumb svg').forEach(s => { s.setAttribute('aria-hidden', 'true'); s.removeAttribute('role'); });
 }
 function lesson(id, back) {
@@ -19,7 +21,7 @@ function lesson(id, back) {
   <section><h2>Read</h2><div class="read">${L.read.map(([h, t]) => `<div><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div><h3>Words to know</h3><dl>${L.terms.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section>
   <section><h2>A simple example</h2><p>${esc(L.ex.text)}${L.ex.make ? ' The output below comes from the simulator.' : ''}</p><ol class="steps"></ol><button id="more">Next step</button></section>
   <section><h2>Check yourself</h2><div class="quiz">${L.quiz.map(([q, o, why], i) => `<fieldset data-q="${i}"><legend>${esc(q)}</legend>${mix(o.map((t, k) => [t, k])).map(([t, k]) => `<button class="opt" data-k="${k}">${esc(t)}</button>`).join('')}<p class="why" hidden>${esc(why)}</p></fieldset>`).join('')}</div><div id="fin" aria-live="polite"></div></section></div>`;
-  Academy.player($('.video'), L, () => {});
+  Academy.player($('.video'), L, () => {}); $('.stage').style.background = Art.back(photoFor(L), 'a6');
   const steps = () => { $('.steps').innerHTML = ex.steps.slice(0, shown).map(s => `<li>${s.plain ? `<div class="plain"><b>${esc(s.dev)}</b> ${esc(s.cmd)}</div>` : `<pre class="code">${esc(s.text.trimEnd())}</pre>`}<p>${esc(s.note)}</p></li>`).join(''); $('#more').hidden = shown >= ex.steps.length; };
   steps(); $('#more').onclick = () => { shown++; steps(); $('.steps').lastElementChild.scrollIntoView({ block: 'nearest' }); };
   const fin = () => { $('#fin').innerHTML = `<div class="end"><p>Lesson finished.</p>${job ? `<button class="go" id="tojob">Go to the job: ${esc(job.title)}</button>` : ''}<button class="${job ? 'ghost' : 'go'}" id="toac">${job ? 'More lessons' : 'Choose a job'}</button></div>`; if (job) $('#tojob').onclick = () => go('#mission/' + job.id); $('#toac').onclick = () => go(job ? '#learn' : '#'); };

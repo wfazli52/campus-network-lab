@@ -70,7 +70,8 @@ practice.
 | `missions.js`, `places.js` | Jobs, places, final jobs, hints and answers |
 | `lessons.js`, `academy.js` | Lesson content and the video player |
 | `interview.js` | Interview questions, hands-on tests, resume lines |
-| `ui.js`, `pages.js`, `art.js`, `style.css` | Screens and drawings |
+| `ui.js`, `pages.js`, `art.js`, `style.css` | Screens and network maps |
+| `img/` | Pictures of the places and devices. AI-generated for this game; they show no real place or product |
 | `tests/` | Run with `node --test` in this folder |
 
 After changing a file in `configs/`, run `python game/build_configs.py`.
