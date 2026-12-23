@@ -18,7 +18,7 @@ linter that checks the configs for common security mistakes.
 
 [`game/`](game/) is a browser game built on this lab. You start as a trainee
 fixing a home network and work up through shops, offices and this campus to
-cloud, automation and design: 56 jobs, 18 short video lessons and practice
+cloud, automation and design: 57 jobs, 18 short video lessons and practice
 interviews. The campus jobs load the real files in `configs/` into a small
 network simulator, so you fix them with IOS commands.
 Open `game/index.html` in a browser. Nothing to install. See

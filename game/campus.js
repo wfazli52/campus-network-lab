@@ -79,8 +79,19 @@ function campusChecks() {
   for (const [n, ip] of [['EDGE-R1', '10.10.254.1'], ['CORE-SW1', '10.10.254.2'], ['CORE-SW2', '10.10.254.3'], ['DIST-A1', '10.10.254.11'], ['DIST-A2', '10.10.254.12'], ['DIST-B1', '10.10.254.21'], ['DIST-B2', '10.10.254.22'], ['ACC-A1', '10.10.99.11'], ['ACC-A2', '10.10.99.12'], ['ACC-B1', '10.10.199.11'], ['ACC-B2', '10.10.199.12']])
     c.push({ t: 'ssh', from: 'IT-ADMIN', to: ip, label: `IT can manage ${n}` });
   c.push({ t: 'nossh', from: 'PC-A-STAFF', to: '10.10.254.11', label: 'Office staff cannot log in to network gear' });
-  c.push({ t: 'links', label: 'Every backup path is up' });
+  c.push({ t: 'links', label: 'Every backup path is up' }, backup(c));
   return c;
+}
+
+// Gateways work in pairs, so a repair counts only when each of them can do the whole
+// job alone. Every gateway is switched off in turn (on a copy) and the users are tested.
+const backup = list => ({ t: 'backup', label: 'Users stay online, and guests stay out, if any one gateway switch fails', list: list.filter(c => ['subnet', 'ping', 'dns', 'web', 'noping', 'noweb'].includes(c.t)) });
+function survives(net, list) {
+  for (const n of new Set(Object.values(net.S.hsrp).map(h => h.dev))) {
+    const copy = Sim.clone(net); copy.devs[n].on = false; Sim.solve(copy);
+    for (const c of list) { const r = runCheck(copy, c); if (!r.ok) return { ok: false, why: `With ${n} switched off, this fails: ${c.label}` }; }
+  }
+  return { ok: true };
 }
 
 function runCheck(net, c) {
@@ -92,11 +103,14 @@ function runCheck(net, c) {
     case 'dns': { const r = Sim.resolve(net, c.from, c.to); return { ok: !r.err, why: r.err }; }
     case 'web': { const t = target(); return Sim.browse(net, c.from, t === null ? c.to : Sim.n2ip(t)); }
     case 'noweb': { const t = target(); const r = Sim.browse(net, c.from, t === null ? c.to : Sim.n2ip(t)); return { ok: !r.ok, why: 'the page opened' }; }
-    case 'ssh': case 'nossh': { const r = Sim.flow(net, c.from, target(), { proto: 'tcp', dport: 22 }); return c.t === 'ssh' ? r : { ok: !r.ok, why: 'the login worked' }; }
+    case 'ssh': { const r = Sim.flow(net, c.from, target(), { proto: 'tcp', dport: 22 }); if (!r.ok) return r; const t = net.S.t[r.at]; // the port answers, but can anybody get in?
+      return t.vty.login === 'local' && Object.values(t.users).some(u => u.type !== 'none') ? r : { ok: false, why: `${r.at} has no user account that can log in with SSH` }; }
+    case 'nossh': { for (const [dport, name] of [[22, 'SSH'], [23, 'Telnet']]) if (Sim.flow(net, c.from, target(), { proto: 'tcp', dport }).ok) return { ok: false, why: `${name} answered with a login prompt` }; return { ok: true }; }
+    case 'backup': return survives(net, c.list);
     case 'links': { const bad = net.links.filter(l => !l.up); return { ok: !bad.length, why: bad.map(l => `${l.a[0]} to ${l.b[0]}`).join(', ') + ' is down' }; }
     case 'fn': { const r = c.fn(net, Sim); return typeof r === 'string' ? { ok: false, why: r } : { ok: !!r, why: c.miss || 'not done yet' }; }
   }
 }
-const api = { campus, campusChecks, runCheck };
+const api = { campus, campusChecks, runCheck, backup };
 if (node) module.exports = api; root.Campus = api;
 })(typeof window !== 'undefined' ? window : globalThis);

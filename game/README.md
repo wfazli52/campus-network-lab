@@ -6,7 +6,7 @@ stays in your browser.
 
 ## What you can do
 
-- **Career.** 56 jobs on six levels: homes, shops, offices, large sites, critical
+- **Career.** 57 jobs on six levels: homes, shops, offices, large sites, critical
   sites, and architect work (design, templates, cloud). Each level has three
   places: easy, medium and hard. Each job teaches one new skill, and the final
   job of a level uses all of its skills together. Passing it opens the next level.
@@ -27,7 +27,9 @@ stays in your browser.
   spreadsheet.
 
 Security runs through all of it. Every job is checked for what must work and for
-what must stay blocked, so "permit everything" never closes a ticket.
+what must stay blocked, so "permit everything" never closes a ticket. Where gateways work
+in pairs, each one is switched off in turn on a copy of the network, so repairing only
+one of them, or shutting one down, does not close the ticket either.
 
 The lessons have a recorded AI voice (`voice/`). If a clip will not play, a voice installed
 on your computer reads it. Online voices are never used while you play, so no text leaves
@@ -54,12 +56,19 @@ ticks, so they show what to practice, not how good somebody is.
 
 VLANs, trunks, rapid spanning tree per VLAN with root guard and BPDU Guard, LACP,
 port security, HSRP, single-area OSPF, static routes, equal-cost paths, DHCP with
-relay, standard and extended access lists, NAT and PAT, SSH access control, and
-about 150 IOS-style command forms with abbreviations, `?` and Tab.
+relay, standard and extended access lists, NAT and PAT, user mode and
+`enable`, user accounts, RSA keys, SSH and Telnet logins, DHCP snooping, voice VLAN
+settings, a few `debug` commands, and about 240 IOS-style command forms with
+abbreviations, `?` and Tab. The computers answer to common Windows commands
+(`ipconfig /all`, `tracert`, `netsh`, `ssh`); only `browse` is made up.
 
 It is a teaching model, **not Cisco software**. It calculates the settled state of
 a network, not timers or packet timing. HSRP always prefers the highest priority.
-IPv6, IOS login prompts and Wi-Fi are not simulated. The cloud jobs use a
+Passwords are filled in for
+you after the user name is checked. IPv6 and Wi-Fi are not simulated, and there are no
+phones for the voice VLAN. A few settings (speed, duplex, SNMP, automatic recovery of
+closed ports) are saved but do nothing, and the game says so. The output was written
+from knowledge of the real commands and has not been compared with real equipment. The cloud jobs use a
 simplified, vendor-neutral model. Use Packet Tracer or real equipment for exam
 practice.
 

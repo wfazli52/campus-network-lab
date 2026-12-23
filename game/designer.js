@@ -27,6 +27,9 @@ no shutdown`);
 }
 const net2 = net => { Sim.solve(net); return net; };
 
+// a personal account, a domain name and an RSA key: without all three, SSH does not work
+const LOGIN = 'ip domain-name lab.example\nusername admin privilege 15 secret LabOnly-Change-Me\nip ssh version 2\ncrypto key generate rsa modulus 2048';
+
 // spec: {devs:[[name,kind,x,y,extra]], links:['A g0/0/0 B f0/1'], cfg:{NAME:'commands'}}
 function site(spec) {
   const net = Sim.newNet(); net.site = spec.site; world(net, spec.wx, spec.wy);
@@ -57,7 +60,7 @@ function design(b) {
   if (nAcc > 6) { out.notes.push('This needs more than 6 access switches. Split it into several closets with a distribution layer, like the campus.'); return out; }
   const M = v.find(x => x.id === 99), ids = v.map(x => x.id).join(','), first = x => n2ip(x.net + 1), cfg = {}, links = [], devs = [];
   const aclGuest = `ip access-list extended GUEST-IN\nremark DHCP requests, and relayed replies between the cores\npermit udp any eq bootpc host 255.255.255.255 eq bootps\npermit udp host 10.20.254.1 eq bootps any eq bootps\nremark Internet only: no private networks\ndeny ip any 10.0.0.0 0.255.255.255\ndeny ip any 172.16.0.0 0.15.255.255\ndeny ip any 192.168.0.0 0.0.255.255\npermit ip any any\nexit`;
-  const mgmt = `ip access-list standard SSH-MGMT\npermit ${n2ip(M.net)} ${n2ip(inv(M.mask))}\ndeny any log\nline vty 0 15\naccess-class SSH-MGMT in\ntransport input ssh\nexit\nservice password-encryption`;
+  const mgmt = `ip access-list standard SSH-MGMT\npermit ${n2ip(M.net)} ${n2ip(inv(M.mask))}\ndeny any log\nline vty 0 15\naccess-class SSH-MGMT in\nlogin local\ntransport input ssh\nexit\n${LOGIN}\nservice password-encryption`;
   const vl = v.map(x => `vlan ${x.id}\nname ${x.name}`).join('\n') + '\nvlan 666\nname PARKING\nvlan 999\nname NATIVE';
   const trunk = `switchport trunk native vlan 999\nswitchport trunk allowed vlan ${ids},999\nswitchport mode trunk\nswitchport nonegotiate`;
   devs.push(['EDGE', 'router', 600, 150]); links.push('INTERNET g0/0/0 EDGE g0/0/0');
@@ -113,12 +116,13 @@ function designChecks(d) {
     else if (srv && h !== srv) c.push({ t: 'web', from: h.name, to: srv.name, label: `${h.name} opens the server` }); }
   c.push({ t: 'ssh', from: 'IT-DESK', to: n2ip(M.net + 4), label: 'IT can manage the switches' }); if (staff) c.push({ t: 'nossh', from: staff.name, to: n2ip(M.net + 4), label: 'Staff cannot log in to the switches' });
   c.push({ t: 'nossh', from: 'STRANGER', to: '203.0.113.2', label: 'Strangers cannot log in to the router' }, { t: 'links', label: 'Every cable is up' });
+  if (d.cores === 2) c.push({ t: 'backup', label: 'Users stay online, and guests stay out, if either core switch fails', list: c.filter(x => ['ping', 'web', 'noping', 'noweb'].includes(x.t)) });
   return c;
 }
 
 // ---------- config templates ----------
 const render = (tpl, vars) => tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => { if (!(k in vars)) throw new Error(`Unknown variable {{${k}}}`); return vars[k]; });
 
-const api = { site, world, settle, plan, design, designChecks, render, KINDS, PRICE };
+const api = { LOGIN, site, world, settle, plan, design, designChecks, render, KINDS, PRICE };
 if (node) module.exports = api; root.Designer = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -64,7 +64,7 @@ const kidsOf = (d, header) => { const s = d.cfg.find(c => c.line === header); re
 function parseAce(text) { // returns {act,proto,s,sw,sp,d,dw,dp,log} or null
   const t = text.trim().split(/\s+/); let i = 0;
   const act = t[i++]; if (act !== 'permit' && act !== 'deny') return null;
-  const e = { act, proto: 'ip', s: 0, sw: 0xffffffff, d: 0, dw: 0xffffffff, sp: null, dp: null, log: false };
+  const e = { act, proto: 'ip', est: false, it: null, s: 0, sw: 0xffffffff, d: 0, dw: 0xffffffff, sp: null, dp: null, log: false };
   const addr = std => { if (t[i] === 'any') { i++; return [0, 0xffffffff]; }
     if (t[i] === 'host') { const a = ip2n(t[i + 1]); i += 2; return a === null ? null : [a, 0]; }
     const a = ip2n(t[i]); if (a === null) return null; i++;
@@ -75,18 +75,30 @@ function parseAce(text) { // returns {act,proto,s,sw,sp,d,dw,dp,log} or null
   const s = addr(!e.ext); if (!s) return null; [e.s, e.sw] = s;
   if (e.ext) { e.sp = port(); const d = addr(); if (!d) return null; [e.d, e.dw] = d; e.dp = port();
     if (Number.isNaN(e.sp) || Number.isNaN(e.dp)) return null; }
-  if (t[i] === 'log') { e.log = true; i++; }
-  if (t[i] === 'established' || (e.proto === 'icmp' && /^echo/.test(t[i] || ''))) return null;
+  for (; i < t.length; i++) {
+    if (t[i] === 'log') e.log = true;
+    else if (t[i] === 'established' && e.proto === 'tcp') e.est = true;
+    else if (e.proto === 'icmp' && !e.it && /^(echo|echo-reply|unreachable|time-exceeded)$/.test(t[i])) e.it = t[i];
+    else return null; }
   return i === t.length ? e : null;
 }
 
 function typed(d) {
-  const s = { ifs: {}, vlans: { 1: 'default' }, stp: {}, acls: {}, pools: [], excluded: [], statics: [], natList: [], natStatic: [], ospf: null, vty: {} };
+  const s = { ifs: {}, vlans: { 1: 'default' }, stp: {}, acls: {}, pools: [], excluded: [], statics: [], natList: [], natStatic: [], ospf: null, vty: { login: 'line' }, users: {}, sshKey: 0, snoop: { on: false, vlans: new Set() }, lldp: false, cdp: true };
   s.routing = d.kind === 'router';
   for (const c of d.cfg) {
     const L = c.line, t = L.split(' '), kids = c.kids || [];
     if (t[0] === 'hostname') s.hostname = t[1];
     else if (L === 'ip routing') s.routing = true;
+    else if (/^username /.test(L)) { const u = /^username (\S+)(?: privilege (\d+))?(?: (secret|password) (.+))?$/.exec(L); if (u) s.users[u[1]] = { priv: +(u[2] || 1), type: u[3] || 'none', pw: u[4] || '' }; }
+    else if (/^crypto key generate rsa/.test(L)) s.sshKey = +(/modulus (\d+)/.exec(L) || [0, 1024])[1];
+    else if (/^ip domain-name /.test(L)) s.domain = t[2];
+    else if (/^ip ssh version /.test(L)) s.sshVer = +t[3];
+    else if (/^enable secret /.test(L)) s.enable = true;
+    else if (L === 'ip dhcp snooping') s.snoop.on = true;
+    else if (/^ip dhcp snooping vlan /.test(L)) { for (const v of parseList(t[4])) s.snoop.vlans.add(v); }
+    else if (L === 'lldp run') s.lldp = true;
+    else if (L === 'no cdp run') s.cdp = false;
     else if (/^vlan \d/.test(L)) { for (const v of parseList(t[1])) s.vlans[v] = (kids.find(k => k.line.startsWith('name ')) || { line: 'name VLAN' + String(v).padStart(4, '0') }).line.slice(5); }
     else if (/^spanning-tree vlan \S+ priority/.test(L)) { for (const v of parseList(t[2])) s.stp[v] = +t[4]; }
     else if (t[0] === 'interface') {
@@ -117,6 +129,12 @@ function typed(d) {
         else if (l.startsWith('encapsulation dot1q ')) { f.dot1q = +w[2]; f.isNative = w[3] === 'native'; }
         else if (l.startsWith('channel-group ')) f.ch = { g: +w[1], mode: w[3] };
         else if (l === 'spanning-tree guard root') f.rootGuard = true;
+        else if (l === 'ip dhcp snooping trust') f.trust = true;
+        else if (/^ip dhcp snooping limit rate /.test(l)) f.rate = +w[5];
+        else if (/^switchport voice vlan /.test(l)) f.voice = +w[3];
+        else if (l === 'no cdp enable') f.noCdp = true;
+        else if (/^duplex /.test(l)) f.duplex = w[1];
+        else if (/^speed /.test(l)) f.speed = w[1];
         else if (l === 'spanning-tree portfast') f.portfast = true;
         else if (l === 'spanning-tree bpduguard enable') f.bpduguard = true;
       }
@@ -143,7 +161,7 @@ function typed(d) {
     else if (/^ip default-gateway /.test(L)) s.gw = ip2n(t[2]);
     else if (/^ip nat inside source list /.test(L)) s.natList.push({ acl: t[5], ifn: t[7] });
     else if (/^ip nat inside source static /.test(L)) s.natStatic.push({ l: ip2n(t[5]), g: ip2n(t[6]) });
-    else if (/^line vty/.test(L)) for (const k of kids) { const w = k.line.split(' '); if (w[0] === 'access-class') s.vty.acl = w[1]; if (w[0] === 'transport') s.vty.tr = k.line.slice(16); }
+    else if (/^line vty/.test(L)) for (const k of kids) { const w = k.line.split(' '); if (w[0] === 'access-class') s.vty.acl = w[1]; if (w[0] === 'transport') s.vty.tr = k.line.slice(16); if (w[0] === 'login') s.vty.login = w[1] || 'line'; if (k.line === 'no login') s.vty.login = 'none'; if (w[0] === 'password') s.vty.pw = w.slice(1).join(' '); }
   }
   return s;
 }
@@ -341,7 +359,9 @@ function solve(net) {
   for (const d of devs) if (isHost(d) && d.host.dhcp) {
     if (!S.ifUp(d.name, 'eth0')) { d.rt.why = 'the network cable is unplugged or the switch port is down'; continue; }
     d.rt.why = 'no DHCP server answered';
+    if (d.host.released) { d.rt.why = 'the address was released (ipconfig /release)'; continue; }
     for (const e of S.segment(d.name, 'eth0')) { if (isHost(net.devs[e.dev])) continue; const t = T(e.dev), f = t.ifs[e.if]; if (f.ip === undefined) continue;
+      const drop = snooped(e.path); if (drop) { d.rt.why = drop; continue; }
       if (f.aclin && !aclCheck(net, e.dev, f.aclin, { src: 0, dst: 0xffffffff, proto: 'udp', sport: 68, dport: 67 }, true).ok) { d.rt.why = `an access list on ${e.dev} dropped the DHCP request`; continue; }
       let srv = t.pools.some(p => and(f.ip, p.mask) === and(p.net, p.mask)) ? e.dev : null;
       if (!srv) for (const h of f.helpers) { const s = send(net, e.dev, { src: f.ip, dst: h, proto: 'udp', sport: 67, dport: 67 }, []); if (!s.ok || isHost(net.devs[s.at])) continue;
@@ -351,6 +371,12 @@ function solve(net) {
       let a = null; for (let x = and(p.net, p.mask) + 1; x < and(p.net, p.mask) + inv(p.mask); x++) if (!taken.has(x) && !st.excluded.some(([lo, hi]) => x >= lo && x <= hi)) { a = x; break; }
       if (a === null) { d.rt.why = `the DHCP pool ${p.name} has no free addresses`; continue; }
       taken.add(a); d.rt.ip = { ip: a, mask: p.mask, gw: p.gw, dns: p.dns, srv }; d.rt.why = null; S.leases.push({ ip: a, mac: d.mac, srv, host: d.name, pool: p.name }); break; } }
+
+  // DHCP snooping: a server's answer may only enter a switch through a trusted port
+  function snooped(path) { const sw = path[1]; if (!sw || isHost(net.devs[sw]) || !isSw(net.devs[sw])) return ''; const v = T(sw).ifs[S.link[path[0] + '|eth0'].peer[1]].avlan;
+    for (let i = 1; i < path.length - 1; i++) { const n = path[i]; if (!isSw(net.devs[n]) || !T(n).snoop.on || !T(n).snoop.vlans.has(v)) continue;
+      const p = Object.values(S.lports[n]).find(p => p.up && p.peer[0] === path[i + 1] && (S.stpOf(v).ports[n + '|' + p.id] || {}).state === 'FWD'); if (p && !p.f.trust) return `DHCP snooping on ${n} dropped the server's answer: ${short(p.id)} is not a trusted port`; }
+    return ''; }
 
   // syslog on state changes
   const snap = {}; for (const k in S.link) snap['L' + k] = S.link[k].up; for (const n in S.adj) for (const a of S.adj[n]) snap['O' + n + '|' + n2ip(a.rid) + '|' + a.if] = true;
@@ -369,7 +395,7 @@ function solve(net) {
 function aclCheck(net, n, name, p, quiet) {
   const a = net.S.t[n].acls[name]; if (!a || !a.aces.length) return { ok: true };
   for (const e of a.aces) { if (e.s === undefined) continue; if (e.proto !== 'ip' && e.proto !== p.proto) continue; if (!wcMatch(p.src, e.s, e.sw)) continue;
-    if (e.ext && !wcMatch(p.dst, e.d, e.dw)) continue; if (e.sp && e.sp !== p.sport) continue; if (e.dp && e.dp !== p.dport) continue;
+    if (e.ext && !wcMatch(p.dst, e.d, e.dw)) continue; if (e.sp && e.sp !== p.sport) continue; if (e.dp && e.dp !== p.dport) continue; if ((e.est && !p.est) || (e.it && e.it !== p.it)) continue;
     if (!quiet) e.node.hits = (e.node.hits || 0) + 1; return { ok: e.act === 'permit', line: e.line }; }
   return { ok: false, line: '(implicit deny at the end)' };
 }
@@ -399,7 +425,7 @@ function send(net, from, p, sess) {
       if (f.aclin) { const r = aclCheck(net, n, f.aclin, p); if (!r.ok) return fail('acl', `access list ${f.aclin} on ${n} ${short(inIf)} matched "${r.line}"`); }
       if (f.nat === 'outside') { const st = t.natStatic.find(x => x.g === p.dst), se = sess.find(x => x.dev === n && x.g === p.dst && x.r === p.src && x.port === p.dport);
         if (st) p.dst = st.l; else if (se) p.dst = se.l; } }
-    if (ownsIp(net, n, p.dst)) return { ok: true, at: n, path, hops, p };
+    if (ownsIp(net, n, p.dst)) { if (p.src === undefined) p.src = p.dst; return { ok: true, at: n, path, hops, p }; }
     if (inIf && !t.routing) return fail('noroute', `${n} is not a router`);
     const r = lookup(S.rib[n], p.dst); if (!r) return fail('noroute', `${n} has no route to ${n2ip(p.dst)}`);
     const h = r.nh[((p.src || 0) + p.dst) % r.nh.length], of = t.ifs[h.if];
@@ -421,17 +447,18 @@ function ownsIpOn(net, n, i, ip) { const d = net.devs[n]; if (isHost(d)) return 
 let eph = 20000;
 function flow(net, from, dst, o = {}) {
   const proto = o.proto || 'icmp', sport = ++eph % 40000 + 20000, sess = [];
-  const a = send(net, from, { src: o.src, dst, proto, sport, dport: o.dport || 0 }, sess);
+  const a = send(net, from, { src: o.src, dst, proto, sport, dport: o.dport || 0, it: 'echo' }, sess);
   if (!a.ok) return Object.assign(a, { leg: 'out' });
   const t = net.devs[a.at];
   if (proto !== 'icmp') { // is something listening?
     const sv = (t.services || []); let open;
     if (isHost(t)) open = (o.dport === 80 && sv.includes('http')) || (o.dport === 53 && sv.includes('dns'));
-    else if (o.dport === 22) { const v = net.S.t[a.at].vty; open = !v.tr || /ssh|all/.test(v.tr);
+    else if (o.dport === 22 || o.dport === 23) { const v = net.S.t[a.at].vty; // SSH only answers once the device has an RSA key
+      open = o.dport === 22 ? (!v.tr || /ssh|all/.test(v.tr)) && net.S.t[a.at].sshKey >= 768 : !v.tr || /telnet|all/.test(v.tr);
       if (open && v.acl) { const r = aclCheck(net, a.at, v.acl, { src: a.p.src, dst: 0, proto: 'ip' }); if (!r.ok) return Object.assign(a, { ok: false, code: 'vty', leg: 'out', why: `the VTY access-class ${v.acl} on ${a.at} refused ${n2ip(a.p.src)}` }); } }
     if (!open) return Object.assign(a, { ok: false, code: 'closed', leg: 'out', why: `${a.at} is not offering that service` });
   }
-  const b = send(net, a.at, { src: a.p.dst, dst: a.p.src, proto, sport: o.dport || 0, dport: sport }, sess);
+  const b = send(net, a.at, { src: a.p.dst, dst: a.p.src, proto, sport: o.dport || 0, dport: sport, it: 'echo-reply', est: proto === 'tcp' }, sess);
   if (!b.ok) return { ok: false, leg: 'back', path: a.path, back: b.path, why: 'the reply was lost: ' + b.why, code: b.code, at: b.at, hops: a.hops };
   if (b.at !== from) return { ok: false, leg: 'back', path: a.path, back: b.path, code: 'nat', at: b.at, why: `the reply ended at ${b.at} because the source address was never translated back`, hops: a.hops };
   return { ok: true, path: a.path, back: b.path, at: a.at, hops: a.hops };

@@ -5,7 +5,7 @@
 'use strict';
 const node = typeof module !== 'undefined';
 const Sim = node ? require('./sim.js') : root.Sim, Cli = node ? require('./cli.js') : root.Cli;
-const { site, settle, design, designChecks, render } = node ? require('./designer.js') : root.Designer;
+const { LOGIN, site, settle, design, designChecks, render } = node ? require('./designer.js') : root.Designer;
 const { campus, campusChecks } = node ? require('./campus.js') : root.Campus;
 
 const LEVELS = [
@@ -34,8 +34,10 @@ permit ${lan} 0.0.0.255
 deny any log
 line vty 0 4
 access-class MGMT in
+login local
 transport input ssh
 exit
+${LOGIN}
 `;
 const homeRtr = wan + `interface g0/0/1
 description HOME NETWORK
@@ -453,7 +455,7 @@ const FAULTS = [
 function shift(code, count = 5) { const r = rng(code), left = FAULTS.slice(), out = []; for (let i = 0; i < count; i++) { const F = left.splice(Math.floor(r() * left.length), 1)[0], k = DESK[Math.floor(r() * DESK.length)]; const others = FAULTS.map(x => x.cause).filter(c => c !== F.cause); const wrong = []; while (wrong.length < 3) wrong.push(others.splice(Math.floor(r() * others.length), 1)[0]);
   out.push({ id: `shift-${code}-${i + 1}`, title: `Call ${i + 1} of ${count}`, skill: F.skill, sec: F.sec, budget: 35, from: 'On-call phone', text: F.say(k), breakIt: n => F.f(n, k), make: camp(n => { F.f(n, k); }), checks: campusChecks, hints: [`Start from ${k[0]}: does it have a link, an address, a gateway? Work outward from there.`, `This one is about: ${F.skill.toLowerCase()}.`, F.cause + '.'], cause: ['What was the root cause?', [F.cause, ...wrong], 0], learn: F.learn }); } return out; }
 
-const api = { LEVELS, MISSIONS: M, FAULTS, DESK, camp, CLOUD, cloudFlow, templateTest, shift, HOUSE, SHOP, OFFICE, rng,
+const api = { LEVELS, MISSIONS: M, FAULTS, DESK, camp, CLOUD, cloudFlow, templateTest, shift, HOUSE, SHOP, OFFICE, officeChecks, rng,
   kit: { typ, sh, both, brk, cutLink, wan, lockVty, homeRtr, shopRtr, shopSw, online, briefChecks } };
 if (node) module.exports = api; root.Missions = api;
 })(typeof window !== 'undefined' ? window : globalThis);

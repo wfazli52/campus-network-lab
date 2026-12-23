@@ -113,6 +113,7 @@ const REAL = {
   o3: [2, 'Port security closes ports after approved hardware changes too, because nobody told the network team.'],
   o4: [3, 'A normal service request. Good teams use a checklist or a template for it.'],
   o5: [2, 'A standard audit finding, and a standard task for juniors.'],
+  o10: [2, 'Spare devices go in at night with whatever settings they have. A shared login is one of the first things an auditor writes down.'],
   o8: [2, 'Clean-ups of "unused" VLANs hit the ones that are used rarely, but matter.'],
   o9: [1, 'A visitor network that can see client files is a reportable incident in many professions.'],
   f3: [1, 'The week before an audit looks like this in many companies. Doing your own audit every quarter makes it boring.'],
