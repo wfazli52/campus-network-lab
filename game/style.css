@@ -100,3 +100,5 @@ dialog{border:1px solid var(--sig);border-radius:8px;padding:24px;max-width:min(
 @media(max-width:480px){.rank{display:none}.bar .ghost{padding:4px 9px;font-size:15px}.bar{column-gap:8px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 @media print{.bar,button,.noprint{display:none!important}body,.page,.panel{background:#fff;color:#000;border-color:#999}th,.dim{color:#333}}
+
+.nf{margin:0 0 16px}.nf label{font-weight:600}.nf blockquote{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}.nf .tick{font-weight:400}#own .field{grid-template-columns:1fr 180px}#own .field small{display:block;color:var(--soft)}#own .field>small{grid-column:1/-1}#own .field>small.bad{color:var(--bad)}#own .field>small.good{color:var(--ok)}

@@ -151,6 +151,15 @@ const ticketNo = id => 'INC' + String(1004200 + [...id].reduce((a, c) => (a * 31
 const PRIO = ['', 'Critical: act now', 'High: a group is affected', 'Medium: one user is affected', 'Low: planned work'];
 const ask = skill => TECH.find(q => q.skill === skill);
 
+// ticket notes: does the player's own text name the same things as the example?
+const SKIP = new Set('that this with from they them their there were have when only into because which what where while than then your also does some more other every would could should about after before same very'.split(' '));
+const stems = s => new Set((s.toLowerCase().match(/[a-z]{4,}|\d+/g) || []).filter(w => !SKIP.has(w)).map(w => w.slice(0, 5)));
+const sameIdea = (answer, said) => { const a = stems(answer), b = stems(said), n = [...a].filter(x => b.has(x)).length; return a.size > 0 && n >= Math.min(a.size, Math.max(2, Math.ceil(a.size * .3))); };
+const wrote = s => s.trim().split(/\s+/).filter(w => /[a-z0-9]/i.test(w)).length >= 3;
+function noteCheck(answer, changed, note) {
+  const names = changed.some(n => note.fix.toLowerCase().includes(n.toLowerCase()));
+  return [wrote(note.cause) && sameIdea(answer, note.cause), wrote(note.fix) && (names || !changed.length), wrote(note.proof) && /ping|trac|test|check|open|brows|reach|log ?in|ssh|show|work|try|tried/i.test(note.proof)];
+}
 
 // ---------- what a player can honestly put on a resume: only finished jobs, always named as simulation ----------
 const RESUME = {
@@ -178,9 +187,9 @@ function resume(done) {
 }
 function story(m, d) {
   const p = Pl.PLACES.find(x => x.id === m.place), where = p ? p.name.toLowerCase() : 'full site with several faults', cause = m.cause[1][m.cause[2]];
-  return [['Situation', `In a simulated ${where}, the ticket said: "${m.text}"`], ['Task', `${PRIO[(REAL[m.id] || [3])[0]].split(':')[0]} priority. I had to find the cause, fix it, and keep everything that must stay blocked, blocked.`], ['Action', `What I practiced here: ${m.teach.charAt(0).toLowerCase() + m.teach.slice(1)}. ${/^(What (was|were) the root cause)/.test(m.cause[0]) ? 'The cause: ' + cause.charAt(0).toLowerCase() + cause.slice(1) + '.' : 'The key insight: ' + cause.charAt(0).toLowerCase() + cause.slice(1) + '.'}`], ['Result', `Every connection and security test passed, with ${d.score} of 100 points.`], ['What I learned', m.learn]];
+  return [['Situation', `In a simulated ${where}, the ticket said: "${m.text}"`], ['Task', `${PRIO[(REAL[m.id] || [3])[0]].split(':')[0]} priority. I had to find the cause, fix it, and keep everything that must stay blocked, blocked.`], ['Action', `What I practiced here: ${m.teach.charAt(0).toLowerCase() + m.teach.slice(1)}. ${/^(What (was|were) the root cause)/.test(m.cause[0]) ? 'The cause: ' + cause.charAt(0).toLowerCase() + cause.slice(1) + '.' : 'The key insight: ' + cause.charAt(0).toLowerCase() + cause.slice(1) + '.'}`], ['Result', `Every connection and security test passed, with ${d.score} of 100 points.`], ['What I learned', m.learn], ...(d.note ? [['My ticket note', `${d.note.cause} ${d.note.fix} ${d.note.proof}`]] : [])];
 }
 
-const api = { ROLES, RECRUITER, TECH, practical, questions, spotted, REAL, PRIO, ticketNo, ask, resume, story, RESUME };
+const api = { noteCheck, wrote, ROLES, RECRUITER, TECH, practical, questions, spotted, REAL, PRIO, ticketNo, ask, resume, story, RESUME };
 if (node) module.exports = api; root.Interview = api;
 })(typeof window !== 'undefined' ? window : globalThis);

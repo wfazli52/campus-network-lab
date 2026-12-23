@@ -52,8 +52,20 @@ function plan(b) {
   for (const x of v.sort((p, q) => q.need - p.need || p.id - q.id)) { let l = 30; while (2 ** (32 - l) - 2 < x.need) l--; const size = 2 ** (32 - l); at = Math.ceil(at / size) * size; Object.assign(x, { len: l, net: at, mask: len2mask(l), usable: size - 2 }); at += size; }
   return v.sort((a, c) => a.id - c.id);
 }
-function design(b) {
-  const v = plan(b), wired = b.staff + b.guests + b.servers + b.devices + 1, nAcc = Math.max(1, Math.ceil(wired * (1 + (b.growth || 0) / 100) / 24));
+// the player's own address plan: { vlan id: '10.20.0.0/26' or '10.20.0.0 255.255.255.192' }
+function readNet(s) { const m = /^\s*(\d+(?:\.\d+){3})\s*(?:\/\s*(\d+)|\s+(\d+(?:\.\d+){3}))\s*$/.exec(s || ''); if (!m || m[1].split('.').some(x => +x > 255)) return null; const len = m[2] !== undefined ? +m[2] : Array.from({ length: 31 }, (_, i) => i).find(i => n2ip(len2mask(i)) === m[3]); return len >= 8 && len <= 30 ? { net: ip2n(m[1]), len } : null; }
+function checkPlan(b, given) {
+  const lo = ip2n('10.20.0.0'), hi = ip2n('10.20.253.255'), want = plan(b).map(x => ({ x, r: readNet(given[x.id]) })), end = r => r.net + 2 ** (32 - r.len) - 1;
+  const rows = want.map(({ x, r }) => { const no = why => ({ id: x.id, name: x.name, ok: false, why }); if (!r) return no('write a network and its size, like 10.20.30.0/24');
+    if (r.net % 2 ** (32 - r.len)) return no(`${n2ip(r.net)} is not the first address of a /${r.len} network`);
+    if (r.net < lo || end(r) > hi) return no('stay between 10.20.0.0 and 10.20.253.255');
+    if (r.len > x.len) return no('too small for these devices, the growth and the gateways');
+    if (r.len < x.len) return no('bigger than it needs to be: a smaller network also fits');
+    const o = want.find(w => w.x !== x && w.r && r.net <= end(w.r) && w.r.net <= end(r)); return o ? no(`overlaps with ${o.x.name}`) : { id: x.id, name: x.name, ok: true }; });
+  return { rows, vlans: rows.every(r => r.ok) ? want.map(({ x, r }) => Object.assign(x, { net: r.net })) : null };
+}
+function design(b, own) {
+  const v = own || plan(b), wired = b.staff + b.guests + b.servers + b.devices + 1, nAcc = Math.max(1, Math.ceil(wired * (1 + (b.growth || 0) / 100) / 24));
   const ha = !!b.redundant, big = ha || nAcc > 1, cores = ha ? 2 : big ? 1 : 0;
   const bom = [{ item: 'Edge router', kind: 'router', qty: 1 }, { item: 'Core switch (Layer 3)', kind: 'l3', qty: cores }, { item: 'Access switch, 24 ports', kind: 'l2', qty: nAcc }].filter(x => x.qty).map(x => Object.assign(x, { each: PRICE[x.kind], cost: x.qty * PRICE[x.kind] }));
   const out = { brief: b, vlans: v, bom, cost: bom.reduce((a, x) => a + x.cost, 0), nAcc, cores, notes: [] };
@@ -123,6 +135,6 @@ function designChecks(d) {
 // ---------- config templates ----------
 const render = (tpl, vars) => tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => { if (!(k in vars)) throw new Error(`Unknown variable {{${k}}}`); return vars[k]; });
 
-const api = { LOGIN, site, world, settle, plan, design, designChecks, render, KINDS, PRICE };
+const api = { LOGIN, site, world, settle, plan, checkPlan, design, designChecks, render, KINDS, PRICE };
 if (node) module.exports = api; root.Designer = api;
 })(typeof window !== 'undefined' ? window : globalThis);

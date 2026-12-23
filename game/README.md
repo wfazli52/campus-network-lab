@@ -41,8 +41,15 @@ lesson voice. The game remembers both choices.
 ## Scoring
 
 You start each job with 100 points and lose some for hints, failed tests, going
-over the time budget, a wrong root cause, restarting equipment and forgetting to
+over the time budget, a missing parts in the ticket note, restarting equipment and forgetting to
 save the configuration. The clock moves when you act, not while you think.
+The game keeps an unfinished job, so a refresh does not lose your work, and does not
+bring back used hints or minutes.
+
+Every job ends with a short ticket note in your own words. You compare it with an example;
+the first ticks come from a simple word check, so correct them honestly. From level 3 on,
+the map no longer shows who is offline: find it with tests, as at work. In design jobs you
+work out the size and place of every subnet yourself.
 
 ## For trainers
 
